@@ -1,0 +1,270 @@
+/* ACE Surgicals — site behaviour. Product data lives in products.js. */
+(function () {
+  "use strict";
+  var WHATSAPP = "2349077600522";          // sales desk, international format without +
+  var EMAIL = "acesurgicalsltd@gmail.com";
+  var IMG = "img/products/";
+  var TINTS = ["#cfe6fb", "#d7e1ff", "#ffe1ea", "#d2f3ea", "#e6e0fb", "#d9eefe", "#fde7cf", "#dcefff", "#e3ecf5", "#d8f0ff"];
+
+  var products = (window.PRODUCTS || []).map(function (p, i) { p.id = i; return p; });
+  var cats = window.CATEGORIES || [];
+  var packs = window.PACKAGES || [];
+  var byName = {}; products.forEach(function (p) { byName[p.name] = p; });
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var state = { cat: "All", q: "", all: false };
+  var PREVIEW = 16; // items shown before "Show all"
+  var MAX_QTY = 999;
+  var list = load();
+
+  // Only accept real product ids and whole-number quantities from storage
+  function load() {
+    var out = {};
+    try {
+      var raw = JSON.parse(localStorage.getItem("ace-quote") || "{}");
+      Object.keys(raw || {}).forEach(function (k) {
+        var q = Math.floor(Number(raw[k]));
+        if (/^\d+$/.test(k) && +k < products.length && q > 0) out[k] = Math.min(q, MAX_QTY);
+      });
+    } catch (e) {}
+    return out;
+  }
+  function save() { try { localStorage.setItem("ace-quote", JSON.stringify(list)); } catch (e) {} }
+  function wa(text) { return "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(text); }
+
+  /* ---------- header glass on scroll ---------- */
+  var top = $("[data-top]");
+  function onScroll() { top.classList.toggle("scrolled", window.scrollY > 10); }
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+  /* ---------- menu (small screens) ---------- */
+  var nav = $("[data-nav]"), menu = $("[data-menu]");
+  function setMenu(open) { nav.classList.toggle("open", open); menu.setAttribute("aria-expanded", open); }
+  menu.addEventListener("click", function () { setMenu(!nav.classList.contains("open")); });
+  nav.addEventListener("click", function (e) { if (e.target.closest("a")) setMenu(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
+
+  /* ---------- Order Desk figures (set in products.js) ---------- */
+  var app = window.ORDER_APP || {};
+  if (app.products) {
+    $("[data-products]").textContent = Math.floor(app.products / 10) * 10 + "+";
+    $$("[data-products-n]").forEach(function (el) { el.textContent = app.products; });
+  }
+  if (app.categories) {
+    $("[data-cats]").textContent = app.categories.length;
+    $("[data-desk-cats]").innerHTML = app.categories.map(function (c) { return "<span>" + esc(c[0]) + " <small>" + c[1] + "</small></span>"; }).join("");
+  }
+  if (app.url) $$("[data-app-link]").forEach(function (a) { a.href = app.url; });
+
+  /* ---------- hero stage: rotating featured products ---------- */
+  var featured = products.filter(function (p) { return p.featured; });
+  var shots = $("[data-shots]"), dots = $("[data-stage-dots]"), cur = 0, timer;
+  shots.innerHTML = featured.map(function (p, i) {
+    // only the first photo loads up front; the rest load as they rotate in
+    var src = IMG + esc(p.img);
+    return '<figure class="shot' + (i === 0 ? " on" : "") + '"><img ' + (i === 0 ? 'src="' + src + '" fetchpriority="high"' : 'data-src="' + src + '"') + ' alt="' + esc(p.name) + '" width="640" height="640"></figure>';
+  }).join("");
+  dots.innerHTML = featured.map(function (p, i) {
+    return '<button type="button" aria-label="Show ' + esc(p.name) + '" aria-pressed="' + (i === 0) + '" data-dot="' + i + '"></button>';
+  }).join("");
+  function show(i) {
+    cur = (i + featured.length) % featured.length;
+    $$(".shot", shots).forEach(function (s, k) { s.classList.toggle("on", k === cur); });
+    $$("button", dots).forEach(function (d, k) { d.setAttribute("aria-pressed", k === cur); });
+    [cur, (cur + 1) % featured.length].forEach(function (k) {   // load this photo and the next
+      var img = $$(".shot img", shots)[k];
+      if (img && img.dataset.src) { img.src = img.dataset.src; img.removeAttribute("data-src"); }
+    });
+  }
+  function play() { if (calm || featured.length < 2) return; clearInterval(timer); timer = setInterval(function () { show(cur + 1); }, 3800); }
+  dots.addEventListener("click", function (e) { var d = e.target.closest("[data-dot]"); if (d) { show(+d.dataset.dot); play(); } });
+  $(".stage").addEventListener("mouseenter", function () { clearInterval(timer); });
+  $(".stage").addEventListener("mouseleave", play);
+  if (featured.length) { show(0); play(); }
+
+  /* ---------- ticker ---------- */
+  var tick = products.filter(function (p, i) { return i % 3 === 0; }).map(function (p) { return "<span>" + esc(p.name) + "</span>"; }).join("");
+  $("[data-ticker]").innerHTML = '<div class="tk">' + tick + '</div><div class="tk" aria-hidden="true">' + tick + "</div>";
+
+  /* ---------- departments ---------- */
+  $("[data-depts]").innerHTML = cats.map(function (c, i) {
+    var items = products.filter(function (p) { return p.cat === c; });
+    var photo = (window.CATEGORY_PHOTOS || {})[c] || (items[0] && items[0].img);
+    return '<li class="reveal" style="--i:' + (i % 5) + '"><a class="dept" href="#equipment" data-dept="' + esc(c) + '" style="--tint:' + TINTS[i % TINTS.length] + '">' +
+      "<div><h3>" + esc(c) + "</h3><small>" + items.length + " items</small></div>" +
+      '<span class="go" aria-hidden="true">+</span>' +
+      (photo ? '<img src="' + IMG + esc(photo) + '" alt="" loading="lazy" width="640" height="640">' : "") + "</a></li>";
+  }).join("");
+  $("[data-depts]").addEventListener("click", function (e) {
+    var a = e.target.closest("[data-dept]"); if (!a) return;
+    e.preventDefault(); state.cat = a.dataset.dept; state.q = ""; search.value = "";
+    renderChips(); renderGrid(); goTo("#equipment");
+  });
+
+  /* ---------- category chips ---------- */
+  var chips = $("[data-chips]");
+  function renderChips() {
+    chips.innerHTML = ["All"].concat(cats).map(function (c) {
+      var n = c === "All" ? products.length : products.filter(function (p) { return p.cat === c; }).length;
+      return '<button type="button" class="chip" aria-pressed="' + (state.cat === c) + '" data-cat="' + esc(c) + '">' + esc(c) + " <small>" + n + "</small></button>";
+    }).join("");
+  }
+  chips.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-cat]"); if (!b) return;
+    state.cat = b.getAttribute("data-cat"); renderChips(); renderGrid();
+  });
+
+  /* ---------- grid ---------- */
+  var grid = $("[data-grid]"), status = $("[data-status]"), empty = $("[data-empty]"), more = $("[data-more]");
+  function matches(p) {
+    if (state.cat !== "All" && p.cat !== state.cat) return false;
+    if (!state.q) return true;
+    var hay = (p.name + " " + p.cat + " " + (p.brand || "") + " " + (p.note || "")).toLowerCase();
+    return state.q.toLowerCase().split(/\s+/).every(function (w) { return hay.indexOf(w) > -1; });
+  }
+  function renderGrid() {
+    var rows = products.filter(matches);
+    var limited = state.cat === "All" && !state.q && !state.all && rows.length > PREVIEW;
+    more.hidden = !limited;
+    more.firstElementChild.textContent = "Show all " + rows.length + " items";
+    grid.innerHTML = (limited ? rows.slice(0, PREVIEW) : rows).map(function (p) {
+      var inList = !!list[p.id];
+      return '<li class="card"><div class="tile"><img loading="lazy" decoding="async" src="' + IMG + esc(p.img) + '" alt="' + esc(p.name) + '" width="640" height="640"></div>' +
+        '<div class="bd"><span class="meta">' + esc(p.brand ? p.brand + ", " + p.cat : p.cat) + "</span>" +
+        "<h3>" + esc(p.name) + "</h3><p>" + esc(p.note || "") + "</p>" +
+        '<button type="button" class="add" data-add="' + p.id + '" data-in="' + inList + '">' + (inList ? "Added to quote ✓" : "Add to quote") + "</button></div></li>";
+    }).join("");
+    var label = state.cat === "All" ? "items" : state.cat.toLowerCase() + " items";
+    status.textContent = rows.length + " " + (rows.length === 1 ? "item" : label) + (state.q ? ' matching "' + state.q + '"' : "");
+    empty.hidden = rows.length > 0;
+    $("[data-ask]").href = wa("Hello ACE Surgicals, do you supply: " + (state.q || "") + "?");
+  }
+  more.addEventListener("click", function () { state.all = true; renderGrid(); });
+  var lastTap = { id: null, at: 0 };   // a quick double-tap counts as one tap
+  grid.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-add]"); if (!b) return;
+    var id = b.getAttribute("data-add"), now = Date.now();
+    if (id === lastTap.id && now - lastTap.at < 600) return;
+    lastTap = { id: id, at: now };
+    toggle(id);
+  });
+
+  function toggle(id) {
+    if (list[id]) { delete list[id]; toast("Removed from quote list"); }
+    else { list[id] = 1; toast("Added: " + products[id].name); bump(); }
+    save(); refresh();
+  }
+  function refresh() { renderGrid(); renderList(); }
+  // another open tab changed the quote list: pick up its version
+  addEventListener("storage", function (e) { if (e.key === "ace-quote") { list = load(); refresh(); } });
+
+  /* ---------- packages ---------- */
+  $("[data-packages]").innerHTML = packs.map(function (k, i) {
+    var items = k.items.filter(function (n) { return byName[n]; });
+    return '<li class="pkg reveal" style="--i:' + i + '"><span class="tag">' + items.length + ' items</span><div class="pimg"><img src="' + IMG + esc(k.img) + '" alt="" loading="lazy"></div>' +
+      '<div class="pbd"><h3>' + esc(k.name) + "</h3><p>" + esc(k.note) + "</p><ul>" +
+      items.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") +
+      '</ul><button type="button" data-pack="' + i + '">Add all to quote</button></div></li>';
+  }).join("");
+  $("[data-packages]").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-pack]"); if (!b) return;
+    var k = packs[b.dataset.pack];
+    k.items.forEach(function (n) { var p = byName[n]; if (p) list[p.id] = list[p.id] || 1; });
+    save(); refresh(); bump(); toast(k.name + " added to your quote list");
+  });
+
+  /* ---------- search ---------- */
+  var search = $("[data-search]"), heroQ = $("#q");
+  function goTo(sel) { $(sel).scrollIntoView({ behavior: calm ? "auto" : "smooth" }); }
+  function setQuery(q) { state.q = q.trim(); state.cat = "All"; search.value = state.q; renderChips(); renderGrid(); goTo("#equipment"); }
+  search.addEventListener("input", function () { state.q = search.value.trim(); renderGrid(); });
+  $("[data-finder]").addEventListener("submit", function (e) { e.preventDefault(); setQuery(heroQ.value); });
+
+  /* ---------- quote list drawer ---------- */
+  var drawer = $("[data-drawer]"), scrim = $("[data-scrim]"), items = $("[data-items]"), lastFocus;
+  function count() { return Object.keys(list).reduce(function (n, k) { return n + list[k]; }, 0); }
+  function renderList() {
+    var ids = Object.keys(list).filter(function (k) { return products[k]; });
+    $("[data-count]").textContent = count();
+    $("[data-dl-empty]").hidden = ids.length > 0;
+    items.innerHTML = ids.map(function (k) {
+      var p = products[k];
+      return '<li><img src="' + IMG + esc(p.img) + '" alt=""><div><div class="nm">' + esc(p.name) + '</div><button type="button" class="rm" data-rm="' + k + '">Remove</button></div>' +
+        '<div class="qty" aria-label="Quantity"><button type="button" data-dec="' + k + '" aria-label="Fewer">−</button><span>' + list[k] + '</span><button type="button" data-inc="' + k + '" aria-label="More">+</button></div></li>';
+    }).join("");
+  }
+  items.addEventListener("click", function (e) {
+    var t = e.target, k;
+    if ((k = t.getAttribute("data-inc"))) list[k] = Math.min(list[k] + 1, MAX_QTY);
+    else if ((k = t.getAttribute("data-dec"))) { list[k]--; if (list[k] < 1) delete list[k]; }
+    else if ((k = t.getAttribute("data-rm"))) delete list[k];
+    else return;
+    save(); refresh();
+  });
+  function openList() { lastFocus = document.activeElement; drawer.hidden = false; scrim.hidden = false; document.body.style.overflow = "hidden"; $("[data-close]").focus(); }
+  function closeList() { drawer.hidden = true; scrim.hidden = true; document.body.style.overflow = ""; if (lastFocus) lastFocus.focus(); }
+  $$("[data-open-list]").forEach(function (b) { b.addEventListener("click", openList); });
+  $("[data-close]").addEventListener("click", closeList);
+  scrim.addEventListener("click", closeList);
+  document.addEventListener("keydown", function (e) {
+    if (drawer.hidden) return;
+    if (e.key === "Escape") return closeList();
+    if (e.key === "Tab") {   // keep keyboard focus inside the open quote list
+      var f = $$("button, input, textarea, a[href]", drawer), first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
+  function message(form) {
+    var f = form.elements, lines = ["Hello ACE Surgicals, please send me a pro-forma quotation for:", ""], n = 0;
+    Object.keys(list).forEach(function (k) { if (products[k]) lines.push(++n + ". " + products[k].name + " × " + list[k]); });
+    if (!n) lines.push("(I'll describe what I need below)");
+    lines.push("");
+    // tidy stray spaces; notes keep their line breaks
+    var clean = function (v) { return v.replace(/[ \t]+/g, " ").trim(); };
+    var name = clean(f.name.value), org = clean(f.org.value), city = clean(f.city.value);
+    var notes = f.msg.value.split("\n").map(clean).join("\n").trim();
+    if (name) lines.push("Name: " + name);
+    if (org) lines.push("Facility: " + org);
+    if (city) lines.push("Location: " + city);
+    if (notes) lines.push("Notes: " + notes);
+    lines.push("", "Sent from the ACE Surgicals website");
+    return lines.join("\n");
+  }
+  var form = $("[data-send]");
+  form.addEventListener("submit", function (e) { e.preventDefault(); window.open(wa(message(form)), "_blank", "noopener"); });
+  $("[data-mail]").addEventListener("click", function (e) {
+    e.preventDefault();
+    location.href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent("Quotation request") + "&body=" + encodeURIComponent(message(form));
+  });
+
+  /* ---------- scroll reveals ---------- */
+  function observe() {
+    var targets = $$(".reveal:not(.in), .how-track:not(.in)");
+    if (!("IntersectionObserver" in window) || calm) { targets.forEach(function (t) { t.classList.add("in"); }); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    targets.forEach(function (t) { io.observe(t); });
+  }
+  $$(".steps .reveal, .svc-list .reveal, .serve-grid .reveal, .facts .reveal").forEach(function (el, i, arr) {
+    el.style.setProperty("--i", Array.prototype.indexOf.call(el.parentNode.children, el));
+  });
+
+  /* ---------- map: load Google Maps only on request ---------- */
+  $("[data-map-load]").addEventListener("click", function () {
+    $("[data-map]").innerHTML = '<iframe title="Map to ACE Surgicals, Post Office Road, Kano" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" src="https://www.google.com/maps?q=Post+Office+Road,+Fagge,+Kano,+Nigeria&amp;output=embed"></iframe>';
+  });
+
+  /* ---------- small helpers ---------- */
+  var toastEl = $("[data-toast]"), tt;
+  function toast(t) { toastEl.textContent = t; toastEl.classList.add("on"); clearTimeout(tt); tt = setTimeout(function () { toastEl.classList.remove("on"); }, 1900); }
+  function bump() { var b = $(".list-btn"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); }
+  $("[data-year]").textContent = new Date().getFullYear();
+
+  renderChips(); renderGrid(); renderList(); observe();
+})();
