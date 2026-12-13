@@ -147,6 +147,13 @@
     return state.q.toLowerCase().split(/\s+/).every(function (w) { return hay.indexOf(w) > -1; });
   }
   function renderGrid() {
+    if (!products.length) {   // products.js failed to load: say so instead of showing an empty list
+      more.hidden = true; empty.hidden = true; status.textContent = "";
+      grid.innerHTML = '<li class="noscript">Our equipment list didn\'t load. Please refresh the page, ' +
+        '<a href="' + wa("Hello ACE Surgicals, I'd like a quote for some equipment.") + '" target="_blank" rel="noopener noreferrer">ask us on WhatsApp</a>' +
+        ' or see the full price list in the <a href="https://anguschuks.github.io/ace-surgicals-order-app/" target="_blank" rel="noopener noreferrer">Order Desk</a>.</li>';
+      return;
+    }
     var rows = products.filter(matches);
     var limited = state.cat === "All" && !state.q && !state.all && rows.length > PREVIEW;
     more.hidden = !limited;
@@ -305,8 +312,11 @@
     if (url.length > 1800) {
       copyText(text).then(function (ok) { if (ok) toast("Long list copied — paste into WhatsApp if needed"); });
     }
-    var win = window.open(url, "_blank", "noopener,noreferrer");
-    if (!win) location.href = url;
+    // Open WhatsApp once. Without the "noopener" feature window.open reports the new tab,
+    // so the same-tab fallback only runs when a popup blocker really stopped it.
+    var win = window.open(url, "_blank");
+    if (win) { try { win.opener = null; } catch (err) {} }
+    else location.href = url;
   });
   var copyBtn = $("[data-copy]");
   if (copyBtn) {

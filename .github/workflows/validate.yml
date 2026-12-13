@@ -1,9 +1,16 @@
-name: Validate site
+name: Validate and publish site
 
+# The site is published only from here, and only after every check passes,
+# so a typo in products.js can never blank the live catalogue.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   validate:
@@ -71,3 +78,23 @@ jobs:
 
           console.log("OK:", PRODUCTS.length, "products,", CATEGORIES.length, "categories,", PACKAGES.length, "packages validated.");
           '
+
+  deploy:
+    needs: validate
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4

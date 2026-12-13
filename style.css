@@ -449,3 +449,4 @@ p{margin:0}
 @media (hover:none){
   .card:hover,.dept:hover{transform:none}
 }
+.grid>.noscript{grid-column:1/-1;list-style:none}
