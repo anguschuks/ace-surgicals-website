@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://anguschuks.github.io/ace-surgicals-website/sitemap.xml

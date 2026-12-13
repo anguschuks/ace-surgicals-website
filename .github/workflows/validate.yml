@@ -1,0 +1,73 @@
+name: Validate site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check products.js
+      - name: Validate catalogue data and assets
+        run: |
+          node -e '
+          const fs = require("fs");
+          const path = require("path");
+          const vm = require("vm");
+
+          if (fs.existsSync("README.txt")) {
+            throw new Error("README.txt must not be deployed publicly.");
+          }
+
+          const code = fs.readFileSync("products.js", "utf8");
+          const sandbox = { window: {} };
+          vm.runInNewContext(code, sandbox);
+          const { PRODUCTS, CATEGORIES, CATEGORY_PHOTOS, PACKAGES, ORDER_APP } = sandbox.window;
+
+          if (!Array.isArray(PRODUCTS) || PRODUCTS.length === 0) throw new Error("PRODUCTS is empty");
+          if (!Array.isArray(CATEGORIES) || CATEGORIES.length === 0) throw new Error("CATEGORIES is empty");
+
+          const names = new Set();
+          const slugs = new Set();
+          for (const p of PRODUCTS) {
+            if (!p.name || !p.cat || !p.img || !p.note) throw new Error("Incomplete product: " + JSON.stringify(p));
+            if (names.has(p.name)) throw new Error("Duplicate product name: " + p.name);
+            names.add(p.name);
+            if (!CATEGORIES.includes(p.cat)) throw new Error("Unknown category: " + p.cat + " on " + p.name);
+            const imgPath = path.join("img", "products", p.img);
+            if (!fs.existsSync(imgPath)) throw new Error("Missing product image: " + imgPath);
+            const slug = String(p.img).replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+            if (slugs.has(slug)) throw new Error("Duplicate product slug: " + slug);
+            slugs.add(slug);
+          }
+
+          for (const [cat, img] of Object.entries(CATEGORY_PHOTOS || {})) {
+            if (!CATEGORIES.includes(cat)) throw new Error("Unknown CATEGORY_PHOTOS key: " + cat);
+            const imgPath = path.join("img", "products", img);
+            if (!fs.existsSync(imgPath)) throw new Error("Missing category photo: " + imgPath);
+          }
+
+          for (const pk of PACKAGES || []) {
+            const imgPath = path.join("img", "products", pk.img);
+            if (!fs.existsSync(imgPath)) throw new Error("Missing package image: " + imgPath);
+            for (const item of pk.items) {
+              if (!names.has(item)) throw new Error("Package " + pk.name + " references unknown item: " + item);
+            }
+          }
+
+          const sum = (ORDER_APP.categories || []).reduce((a, b) => a + b[1], 0);
+          if (sum !== ORDER_APP.products) {
+            throw new Error("ORDER_APP.products (" + ORDER_APP.products + ") != sum of categories (" + sum + ")");
+          }
+
+          console.log("OK:", PRODUCTS.length, "products,", CATEGORIES.length, "categories,", PACKAGES.length, "packages validated.");
+          '

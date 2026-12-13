@@ -6,10 +6,14 @@
   var IMG = "img/products/";
   var TINTS = ["#cfe6fb", "#d7e1ff", "#ffe1ea", "#d2f3ea", "#e6e0fb", "#d9eefe", "#fde7cf", "#dcefff", "#e3ecf5", "#d8f0ff"];
 
-  var products = (window.PRODUCTS || []).map(function (p, i) { p.id = i; return p; });
+  function slug(p) {
+    return String(p.img || p.name || "").replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
+  var products = (window.PRODUCTS || []).map(function (p) { p.id = p.id || slug(p); return p; });
   var cats = window.CATEGORIES || [];
   var packs = window.PACKAGES || [];
-  var byName = {}; products.forEach(function (p) { byName[p.name] = p; });
+  var byId = {}, byName = {};
+  products.forEach(function (p) { byId[p.id] = p; byName[p.name] = p; });
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
@@ -20,16 +24,20 @@
   var MAX_QTY = 999;
   var list = load();
 
-  // Only accept real product ids and whole-number quantities from storage
+  // Only accept real product slugs and whole-number quantities from storage (auto-migrates legacy numeric keys)
   function load() {
-    var out = {};
+    var out = {}, migrated = false;
     try {
       var raw = JSON.parse(localStorage.getItem("ace-quote") || "{}");
       Object.keys(raw || {}).forEach(function (k) {
         var q = Math.floor(Number(raw[k]));
-        if (/^\d+$/.test(k) && +k < products.length && q > 0) out[k] = Math.min(q, MAX_QTY);
+        if (!(q > 0)) return;
+        q = Math.min(q, MAX_QTY);
+        if (byId[k]) { out[k] = q; }
+        else if (/^\d+$/.test(k) && products[+k]) { out[products[+k].id] = q; migrated = true; }
       });
     } catch (e) {}
+    if (migrated) { try { localStorage.setItem("ace-quote", JSON.stringify(out)); } catch (e) {} }
     return out;
   }
   function save() { try { localStorage.setItem("ace-quote", JSON.stringify(list)); } catch (e) {} }
@@ -135,7 +143,7 @@
       return '<li class="card"><div class="tile"><img loading="lazy" decoding="async" src="' + IMG + esc(p.img) + '" alt="' + esc(p.name) + '" width="640" height="640"></div>' +
         '<div class="bd"><span class="meta">' + esc(p.brand ? p.brand + ", " + p.cat : p.cat) + "</span>" +
         "<h3>" + esc(p.name) + "</h3><p>" + esc(p.note || "") + "</p>" +
-        '<button type="button" class="add" data-add="' + p.id + '" data-in="' + inList + '">' + (inList ? "Added to quote ✓" : "Add to quote") + "</button></div></li>";
+        '<button type="button" class="add" data-add="' + esc(p.id) + '" data-in="' + inList + '">' + (inList ? "Added to quote ✓" : "Add to quote") + "</button></div></li>";
     }).join("");
     var label = state.cat === "All" ? "items" : state.cat.toLowerCase() + " items";
     status.textContent = rows.length + " " + (rows.length === 1 ? "item" : label) + (state.q ? ' matching "' + state.q + '"' : "");
@@ -152,12 +160,20 @@
     toggle(id);
   });
 
+  function syncCardButtons() {
+    $$("[data-add]", grid).forEach(function (b) {
+      var inList = !!list[b.getAttribute("data-add")];
+      b.setAttribute("data-in", inList);
+      b.textContent = inList ? "Added to quote ✓" : "Add to quote";
+    });
+  }
   function toggle(id) {
+    if (!byId[id]) return;
     if (list[id]) { delete list[id]; toast("Removed from quote list"); }
-    else { list[id] = 1; toast("Added: " + products[id].name); bump(); }
+    else { list[id] = 1; toast("Added: " + byId[id].name); bump(); }
     save(); refresh();
   }
-  function refresh() { renderGrid(); renderList(); }
+  function refresh() { syncCardButtons(); renderList(); }
   // another open tab changed the quote list: pick up its version
   addEventListener("storage", function (e) { if (e.key === "ace-quote") { list = load(); refresh(); } });
 
@@ -184,17 +200,24 @@
   $("[data-finder]").addEventListener("submit", function (e) { e.preventDefault(); setQuery(heroQ.value); });
 
   /* ---------- quote list drawer ---------- */
-  var drawer = $("[data-drawer]"), scrim = $("[data-scrim]"), items = $("[data-items]"), lastFocus;
-  function count() { return Object.keys(list).reduce(function (n, k) { return n + list[k]; }, 0); }
+  var drawer = $("[data-drawer]"), scrim = $("[data-scrim]"), items = $("[data-items]"), clearBtn = $("[data-clear]"), formErr = $("[data-form-error]"), lastFocus;
+  function count() { return Object.keys(list).reduce(function (n, k) { return byId[k] ? n + list[k] : n; }, 0); }
   function renderList() {
-    var ids = Object.keys(list).filter(function (k) { return products[k]; });
+    var ids = Object.keys(list).filter(function (k) { return byId[k]; });
     $("[data-count]").textContent = count();
     $("[data-dl-empty]").hidden = ids.length > 0;
+    if (clearBtn) clearBtn.hidden = ids.length === 0;
+    if (ids.length > 0 && formErr) formErr.hidden = true;
     items.innerHTML = ids.map(function (k) {
-      var p = products[k];
-      return '<li><img src="' + IMG + esc(p.img) + '" alt=""><div><div class="nm">' + esc(p.name) + '</div><button type="button" class="rm" data-rm="' + k + '">Remove</button></div>' +
-        '<div class="qty" aria-label="Quantity"><button type="button" data-dec="' + k + '" aria-label="Fewer">−</button><span>' + list[k] + '</span><button type="button" data-inc="' + k + '" aria-label="More">+</button></div></li>';
+      var p = byId[k];
+      return '<li><img src="' + IMG + esc(p.img) + '" alt=""><div><div class="nm">' + esc(p.name) + '</div><button type="button" class="rm" data-rm="' + esc(k) + '">Remove</button></div>' +
+        '<div class="qty" aria-label="Quantity"><button type="button" data-dec="' + esc(k) + '" aria-label="Fewer">−</button><span>' + list[k] + '</span><button type="button" data-inc="' + esc(k) + '" aria-label="More">+</button></div></li>';
     }).join("");
+  }
+  if (clearBtn) {
+    clearBtn.addEventListener("click", function () {
+      list = {}; save(); refresh(); toast("Quote list cleared");
+    });
   }
   items.addEventListener("click", function (e) {
     var t = e.target, k;
@@ -221,7 +244,7 @@
 
   function message(form) {
     var f = form.elements, lines = ["Hello ACE Surgicals, please send me a pro-forma quotation for:", ""], n = 0;
-    Object.keys(list).forEach(function (k) { if (products[k]) lines.push(++n + ". " + products[k].name + " × " + list[k]); });
+    Object.keys(list).forEach(function (k) { if (byId[k]) lines.push(++n + ". " + byId[k].name + " × " + list[k]); });
     if (!n) lines.push("(I'll describe what I need below)");
     lines.push("");
     // tidy stray spaces; notes keep their line breaks
@@ -236,11 +259,73 @@
     return lines.join("\n");
   }
   var form = $("[data-send]");
-  form.addEventListener("submit", function (e) { e.preventDefault(); window.open(wa(message(form)), "_blank", "noopener"); });
+  function hasQuoteContent() {
+    return count() > 0 || form.elements.msg.value.trim().length > 0;
+  }
+  function showFormError(msg) {
+    if (!formErr) return;
+    formErr.textContent = msg;
+    formErr.hidden = false;
+  }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return false; });
+    }
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return Promise.resolve(ok);
+    } catch (e) { return Promise.resolve(false); }
+  }
+  form.addEventListener("input", function () { if (formErr) formErr.hidden = true; });
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!hasQuoteContent()) {
+      showFormError("Add at least one item or describe what you need below.");
+      form.elements.msg.focus();
+      return;
+    }
+    var text = message(form), url = wa(text);
+    if (url.length > 1800) {
+      copyText(text).then(function (ok) { if (ok) toast("Long list copied — paste into WhatsApp if needed"); });
+    }
+    var win = window.open(url, "_blank", "noopener,noreferrer");
+    if (!win) location.href = url;
+  });
+  var copyBtn = $("[data-copy]");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", function () {
+      if (!hasQuoteContent()) {
+        showFormError("Add at least one item or describe what you need first.");
+        form.elements.msg.focus();
+        return;
+      }
+      copyText(message(form)).then(function (ok) {
+        toast(ok ? "Quote text copied to clipboard" : "Could not copy — please select and copy manually");
+      });
+    });
+  }
   $("[data-mail]").addEventListener("click", function (e) {
     e.preventDefault();
+    if (!hasQuoteContent()) {
+      showFormError("Add at least one item or describe what you need below.");
+      form.elements.msg.focus();
+      return;
+    }
     location.href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent("Quotation request") + "&body=" + encodeURIComponent(message(form));
   });
+
+  /* ---------- floating WhatsApp FAB: hide while hero CTA is visible ---------- */
+  var fab = $(".fab"), hero = $(".hero");
+  if (fab && hero && "IntersectionObserver" in window) {
+    fab.classList.add("is-hidden");
+    new IntersectionObserver(function (entries) {
+      fab.classList.toggle("is-hidden", entries[0].isIntersecting);
+    }, { threshold: 0.12 }).observe(hero);
+  }
 
   /* ---------- scroll reveals ---------- */
   function observe() {
