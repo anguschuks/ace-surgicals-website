@@ -203,18 +203,20 @@ window.PACKAGES = [
 /*
   ORDER DESK (the separate price-list app)
   url        – where the Order App is hosted
-  products   – how many items it lists (shown on this website)
-  categories – its categories and item counts
-  Update these numbers when the Order App's product list changes.
+  catalog    – the live public price list published by ACE Quote Desk; the site reads the item and
+               category counts from it when the page opens
+  products / categories – fallback figures, used only if the live list can't be reached
 */
 window.ORDER_APP = {
   url: "https://anguschuks.github.io/ace-surgicals-order-app/",
-  products: 533,
+  catalog: "https://firestore.googleapis.com/v1/projects/ace-quote-desk-ng/databases/(default)/documents/catalog/public",
+  products: 733,
   categories: [
-    ["General Medical Equipment", 98], ["Surgical Instrument", 64], ["Laboratory & Diagnostics", 54],
-    ["Consumables & Supplies", 48], ["Physiotherapy", 47], ["Reagents and Chemicals", 36],
-    ["Laboratory Glassware", 32], ["Dental & ENT", 28], ["Surgical & Theatre", 22],
-    ["Radiology & Imaging", 22], ["Models & Charts", 20], ["Apparel & Linens", 19],
-    ["Ward Equipment", 15], ["Maternity & Gynecology", 15], ["Ophthalmology", 13]
+    ["General Medical Equipment", 116], ["Surgical Instruments", 88], ["Consumables & Supplies", 76],
+    ["Laboratory & Diagnostics", 68], ["Reagents & Chemicals", 65], ["Physiotherapy", 50],
+    ["Dental & ENT", 41], ["Laboratory Glassware", 40], ["Radiology & Imaging", 39],
+    ["Surgical & Theatre", 30], ["Models & Charts", 25], ["Ophthalmology", 22],
+    ["Apparel & Linens", 22], ["Maternity & Gynaecology", 21], ["Ward Equipment", 17],
+    ["Hospital Furniture & Office", 13]
   ]
 };

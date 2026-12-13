@@ -57,13 +57,26 @@
 
   /* ---------- Order Desk figures (set in products.js) ---------- */
   var app = window.ORDER_APP || {};
-  if (app.products) {
-    $("[data-products]").textContent = Math.floor(app.products / 10) * 10 + "+";
-    $$("[data-products-n]").forEach(function (el) { el.textContent = app.products; });
+  function showDeskFigures(total, cats) {
+    if (total) {
+      $("[data-products]").textContent = Math.floor(total / 10) * 10 + "+";
+      $$("[data-products-n]").forEach(function (el) { el.textContent = total; });
+    }
+    if (cats && cats.length) {
+      $("[data-cats]").textContent = cats.length;
+      $("[data-desk-cats]").innerHTML = cats.map(function (c) { return "<span>" + esc(c[0]) + " <small>" + c[1] + "</small></span>"; }).join("");
+    }
   }
-  if (app.categories) {
-    $("[data-cats]").textContent = app.categories.length;
-    $("[data-desk-cats]").innerHTML = app.categories.map(function (c) { return "<span>" + esc(c[0]) + " <small>" + c[1] + "</small></span>"; }).join("");
+  showDeskFigures(app.products, app.categories);
+  /* live figures from the same price list the Order Desk uses (published by ACE Quote Desk) */
+  if (app.catalog && window.fetch) {
+    fetch(app.catalog, { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (doc) {
+      var j = JSON.parse(((doc.fields || {}).json || {}).stringValue || "null");
+      if (!j || !j.items || !j.items.length || !j.cats) return;
+      var n = {}; j.items.forEach(function (it) { var c = j.cats[it[1]]; n[c] = (n[c] || 0) + 1; });
+      var cats = Object.keys(n).map(function (c) { return [c, n[c]]; }).sort(function (a, b) { return b[1] - a[1]; });
+      showDeskFigures(j.items.length, cats);
+    }).catch(function () {});
   }
   if (app.url) $$("[data-app-link]").forEach(function (a) { a.href = app.url; });
 
