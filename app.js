@@ -193,7 +193,7 @@
     else { list[id] = 1; toast("Added: " + byId[id].name); bump(); }
     save(); refresh();
   }
-  function refresh() { syncCardButtons(); renderList(); }
+  function refresh() { syncCardButtons(); renderList(); if (undoBox && count() > 0) { undoBox.hidden = true; undoList = null; } }
   // another open tab changed the quote list: pick up its version
   addEventListener("storage", function (e) { if (e.key === "ace-quote") { list = load(); refresh(); } });
 
@@ -236,9 +236,16 @@
   }
   if (clearBtn) {
     clearBtn.addEventListener("click", function () {
-      list = {}; save(); refresh(); toast("Quote list cleared");
+      undoList = list; list = {}; save(); refresh();
+      undoBox.hidden = false; $("[data-undo-btn]").focus();   // one tap brings the list back
     });
   }
+  var undoList = null, undoBox = $("[data-undo]");
+  $("[data-undo-btn]").addEventListener("click", function () {
+    if (undoList) { list = undoList; save(); refresh(); }
+    undoList = null; undoBox.hidden = true; toast("Quote list restored");
+    $("[data-close]").focus();
+  });
   items.addEventListener("click", function (e) {
     var t = e.target, k;
     if ((k = t.getAttribute("data-inc"))) list[k] = Math.min(list[k] + 1, MAX_QTY);
@@ -247,8 +254,8 @@
     else return;
     save(); refresh();
   });
-  function openList() { lastFocus = document.activeElement; drawer.hidden = false; scrim.hidden = false; document.body.style.overflow = "hidden"; $("[data-close]").focus(); }
-  function closeList() { drawer.hidden = true; scrim.hidden = true; document.body.style.overflow = ""; if (lastFocus) lastFocus.focus(); }
+  function openList() { lastFocus = document.activeElement; drawer.hidden = false; scrim.hidden = false; document.body.classList.add("list-open"); document.body.style.overflow = "hidden"; $("[data-close]").focus(); }
+  function closeList() { drawer.hidden = true; scrim.hidden = true; document.body.classList.remove("list-open"); if (undoBox) { undoBox.hidden = true; undoList = null; } document.body.style.overflow = ""; if (lastFocus) lastFocus.focus(); }
   $$("[data-open-list]").forEach(function (b) { b.addEventListener("click", openList); });
   $("[data-close]").addEventListener("click", closeList);
   scrim.addEventListener("click", closeList);
