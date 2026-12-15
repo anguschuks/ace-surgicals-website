@@ -36,7 +36,7 @@ window.CATEGORY_PHOTOS = {
   "Ward & furniture": "wheelchair.webp",
   "Sterilisation & waste": "autoclave-100-liters.webp",
   "Dental & eye": "dental-chair.webp",
-  "Diagnostics & home care": "oxygen-concentrator.webp",
+  "Diagnostics & home care": "oxygen-concentrator-10l-dual-flow.webp",
   "Consumables": "n95-masks.webp"
 };
 
@@ -208,7 +208,7 @@ window.PACKAGES = [
   products / categories – fallback figures, used only if the live list can't be reached
 */
 window.ORDER_APP = {
-  url: "https://anguschuks.github.io/ace-surgicals-order-app/",
+  url: "https://ace-surgicals-order-desk.netlify.app/",
   catalog: "https://firestore.googleapis.com/v1/projects/ace-quote-desk-ng/databases/(default)/documents/catalog/public",
   products: 733,
   categories: [
