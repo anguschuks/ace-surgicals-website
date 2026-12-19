@@ -87,7 +87,7 @@
     if (pmDate && j.updated) pmDate.textContent = fmtDate(j.updated);
     var pmItems = $("[data-pm-items]");
     if (pmItems && j.items && j.items.length) {
-      pmItems.innerHTML = j.items.slice(0, 2).map(function (it) {
+      pmItems.innerHTML = j.items.slice(0, 4).map(function (it) {
         return '<div class="pm-card"><span class="pm-no">No. ' + esc(it[0]) + "</span>" +
           "<strong>" + esc(it[2] || "") + "</strong>" +
           "<p>" + esc(it[3] || "") + "</p>" +
