@@ -96,16 +96,29 @@
     }
   }
   showDeskFigures(app.products, app.categories);
-  /* live figures from the same price list the Order Desk uses (published by ACE Quote Desk) */
+  /* live figures from the same price list the Order Desk uses (cached 10 min in sessionStorage to save mobile data) */
+  function applyCatalog(j) {
+    if (!j || !j.items || !j.items.length || !j.cats) return;
+    var n = {}; j.items.forEach(function (it) { var c = j.cats[it[1]]; n[c] = (n[c] || 0) + 1; });
+    var cats = Object.keys(n).map(function (c) { return [c, n[c]]; }).sort(function (a, b) { return b[1] - a[1]; });
+    showDeskFigures(j.items.length, cats);
+    showDeskPreview(j);
+  }
   if (app.catalog && window.fetch) {
-    fetch(app.catalog, { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (doc) {
-      var j = JSON.parse(((doc.fields || {}).json || {}).stringValue || "null");
-      if (!j || !j.items || !j.items.length || !j.cats) return;
-      var n = {}; j.items.forEach(function (it) { var c = j.cats[it[1]]; n[c] = (n[c] || 0) + 1; });
-      var cats = Object.keys(n).map(function (c) { return [c, n[c]]; }).sort(function (a, b) { return b[1] - a[1]; });
-      showDeskFigures(j.items.length, cats);
-      showDeskPreview(j);
-    }).catch(function () {});
+    var cachedCatalog = null;
+    try {
+      var rawCat = JSON.parse(sessionStorage.getItem("ace-desk-cache") || "null");
+      if (rawCat && Date.now() - rawCat.at < 600000 && rawCat.data) cachedCatalog = rawCat.data;
+    } catch (e) {}
+    if (cachedCatalog) {
+      applyCatalog(cachedCatalog);
+    } else {
+      fetch(app.catalog, { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (doc) {
+        var j = JSON.parse(((doc.fields || {}).json || {}).stringValue || "null");
+        applyCatalog(j);
+        try { sessionStorage.setItem("ace-desk-cache", JSON.stringify({ at: Date.now(), data: j })); } catch (e) {}
+      }).catch(function () {});
+    }
   }
   if (app.url) $$("[data-app-link]").forEach(function (a) { a.href = app.url; });
 
