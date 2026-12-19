@@ -57,6 +57,16 @@
 
   /* ---------- Order Desk figures (set in products.js) ---------- */
   var app = window.ORDER_APP || {};
+  function fmtNaira(v) {
+    var n = Math.round(Number(v) || 0);
+    return "\u20A6" + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    var p = function (x) { return (x < 10 ? "0" : "") + x; };
+    return ", updated " + p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear();
+  }
   function showDeskFigures(total, cats) {
     if (total) {
       $("[data-products]").textContent = Math.floor(total / 10) * 10 + "+";
@@ -65,6 +75,24 @@
     if (cats && cats.length) {
       $("[data-cats]").textContent = cats.length;
       $("[data-desk-cats]").innerHTML = cats.map(function (c) { return "<span>" + esc(c[0]) + " <small>" + c[1] + "</small></span>"; }).join("");
+      var pmChips = $("[data-pm-chips]");
+      if (pmChips) {
+        pmChips.innerHTML = '<span class="pm-chip on">All <b>' + esc(total || "") + "</b></span>" +
+          cats.slice(0, 2).map(function (c) { return '<span class="pm-chip">' + esc(c[0]) + " <b>" + c[1] + "</b></span>"; }).join("");
+      }
+    }
+  }
+  function showDeskPreview(j) {
+    var pmDate = $("[data-pm-date]");
+    if (pmDate && j.updated) pmDate.textContent = fmtDate(j.updated);
+    var pmItems = $("[data-pm-items]");
+    if (pmItems && j.items && j.items.length) {
+      pmItems.innerHTML = j.items.slice(0, 2).map(function (it) {
+        return '<div class="pm-card"><span class="pm-no">No. ' + esc(it[0]) + "</span>" +
+          "<strong>" + esc(it[2] || "") + "</strong>" +
+          "<p>" + esc(it[3] || "") + "</p>" +
+          '<div class="pm-price">' + fmtNaira(it[4]) + "<small>per unit</small></div></div>";
+      }).join("");
     }
   }
   showDeskFigures(app.products, app.categories);
@@ -76,6 +104,7 @@
       var n = {}; j.items.forEach(function (it) { var c = j.cats[it[1]]; n[c] = (n[c] || 0) + 1; });
       var cats = Object.keys(n).map(function (c) { return [c, n[c]]; }).sort(function (a, b) { return b[1] - a[1]; });
       showDeskFigures(j.items.length, cats);
+      showDeskPreview(j);
     }).catch(function () {});
   }
   if (app.url) $$("[data-app-link]").forEach(function (a) { a.href = app.url; });

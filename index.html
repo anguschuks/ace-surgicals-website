@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <script>document.documentElement.classList.add('js');try{if(navigator.connection&&navigator.connection.saveData)document.documentElement.classList.add('lite')}catch(e){}</script>
 <script type="application/ld+json">
 {
@@ -157,7 +157,37 @@
   <section id="order-desk" class="desk">
     <div class="wrap desk-in">
       <div class="phone reveal" aria-hidden="true">
-        <div class="phone-screen"><img src="img/order-app.webp?v=2" alt="" width="477" height="819" loading="lazy"></div>
+        <div class="phone-screen pm">
+          <div class="pm-bar">
+            <img src="img/logo.webp" alt="" width="44" height="24" loading="lazy">
+            <span class="pm-search">Search bed, autoclave…</span>
+            <span class="pm-cart"><span>0</span></span>
+          </div>
+          <div class="pm-chips" data-pm-chips>
+            <span class="pm-chip on">All <b data-products-n>733</b></span>
+            <span class="pm-chip">Ward Equipment <b>17</b></span>
+            <span class="pm-chip">General Medical</span>
+          </div>
+          <div class="pm-body">
+            <div class="pm-title">Medical Items <span>Price List</span></div>
+            <p class="pm-sub">Find what you need, add it to your order and send straight to our sales desk on WhatsApp. Prices are per unit<span data-pm-date></span>.</p>
+            <div class="pm-count"><span data-products-n>733</span> items</div>
+            <div class="pm-grid" data-pm-items>
+              <div class="pm-card">
+                <span class="pm-no">No. 1001</span>
+                <strong>Bed Head Unit (Horizontal Wall Panel)</strong>
+                <p>Standard aluminium panel (1.2m–1.5m), powder coated.</p>
+                <div class="pm-price">₦1,387,500<small>per unit</small></div>
+              </div>
+              <div class="pm-card">
+                <span class="pm-no">No. 1002</span>
+                <strong>Bedpan</strong>
+                <p>Plastic, with cover, adult</p>
+                <div class="pm-price">₦8,800<small>per unit</small></div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="desk-copy">
         <h2 class="reveal">Prices for <span data-products-n>733</span> items, any time</h2>
@@ -353,7 +383,7 @@
 <div class="toast" data-toast role="status" aria-live="polite"></div>
 
 <script src="products.js?v=4"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "41e82003f2b4447ab5016863461827c9"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
