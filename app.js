@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var WHATSAPP = "2349077600522";          // sales desk, international format without +
-  var EMAIL = "acesurgicalsltd@gmail.com";
+  var EMAIL = "sales@acesurgicals.com";
   var IMG = "img/products/";
   var TINTS = ["#cfe6fb", "#d7e1ff", "#ffe1ea", "#d2f3ea", "#e6e0fb", "#d9eefe", "#fde7cf", "#dcefff", "#e3ecf5", "#d8f0ff"];
 
