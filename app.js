@@ -193,7 +193,7 @@
       more.hidden = true; empty.hidden = true; status.textContent = "";
       grid.innerHTML = '<li class="noscript">Our equipment list didn\'t load. Please refresh the page, ' +
         '<a href="' + wa("Hello ACE Surgicals, I'd like a quote for some equipment.") + '" target="_blank" rel="noopener noreferrer">ask us on WhatsApp</a>' +
-        ' or see the full price list in the <a href="https://ace-surgicals-order-desk.netlify.app/" target="_blank" rel="noopener noreferrer">Order Desk</a>.</li>';
+        ' or see the full price list in the <a href="https://order.acesurgicals.com/" target="_blank" rel="noopener noreferrer">Order Desk</a>.</li>';
       return;
     }
     var rows = products.filter(matches);
