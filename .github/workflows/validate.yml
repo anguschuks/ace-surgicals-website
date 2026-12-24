@@ -52,6 +52,7 @@ jobs:
             if (!CATEGORIES.includes(p.cat)) throw new Error("Unknown category: " + p.cat + " on " + p.name);
             const imgPath = path.join("img", "products", p.img);
             if (!fs.existsSync(imgPath)) throw new Error("Missing product image: " + imgPath);
+            if (p.slide && !fs.existsSync(path.join("img", "products", p.slide))) throw new Error("Missing slider image: " + p.slide);
             const slug = String(p.img).replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
             if (slugs.has(slug)) throw new Error("Duplicate product slug: " + slug);
             slugs.add(slug);

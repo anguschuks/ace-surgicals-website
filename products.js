@@ -9,7 +9,9 @@
     img      – photo file inside img/products/ (square photos look best)
     note     – one short line about the item
     brand    – optional, leave "" if none
-    featured – true shows it in the homepage photo wall (keep 9 or so)
+    featured – true shows it in the homepage slider (keep 9 or so)
+    slide    – optional: a different photo for the slider only (the product card keeps img)
+    slideAlt – optional: describes that photo, when it isn't the exact product above
 
   To REMOVE a product, delete its block (including the comma after it).
   Save the file and refresh the website.
@@ -42,9 +44,9 @@ window.CATEGORY_PHOTOS = {
 
 window.PRODUCTS = [
   // Imaging
-  { name: "Mindray DC-30 ultrasound", cat: "Imaging", brand: "Mindray", img: "mindray-dc30.webp", note: "Colour Doppler trolley system for general, OB/GYN and cardiac scanning", featured: true },
+  { name: "Mindray DC-30 ultrasound", cat: "Imaging", brand: "Mindray", img: "mindray-dc30.webp", note: "Colour Doppler trolley system for general, OB/GYN and cardiac scanning", featured: true, slide: "slide-ultrasound.webp", slideAlt: "Trolley ultrasound machine" },
   { name: "Mindray Consona N6 ultrasound", cat: "Imaging", brand: "Mindray", img: "mindray-consona-n6.webp", note: "Premium colour Doppler platform for busy imaging departments" },
-  { name: "CT scanner", cat: "Imaging", brand: "", img: "ct-scanner.webp", note: "Multi-slice computed tomography scanner with motorised patient table", featured: true },
+  { name: "CT scanner", cat: "Imaging", brand: "", img: "ct-scanner.webp", note: "Multi-slice computed tomography scanner with motorised patient table", featured: true, slide: "slide-ct-scanner.webp" },
   { name: "Portable laptop ultrasound", cat: "Imaging", brand: "", img: "portable-ultrasound.webp", note: "Compact B/W scanner for clinics, outreach and ward rounds" },
   { name: "High-frequency X-ray machine (20 kW)", cat: "Imaging", brand: "", img: "xray-20kw.webp", note: "Fixed radiography room system with bucky stand and table", featured: true },
   { name: "Mobile X-ray unit (5 kW)", cat: "Imaging", brand: "", img: "mobile-xray-5kw.webp", note: "Bedside radiography for wards, ICU and theatre" },
@@ -175,7 +177,7 @@ window.PRODUCTS = [
   { name: "Blood culture system", cat: "Laboratory", brand: "", img: "blood-culture-system.webp", note: "Automated detection of bloodstream infections" },
   { name: "Micro-hematocrit reader", cat: "Laboratory", brand: "", img: "microhaematocrit-reader.webp", note: "Reads PCV from spun capillary tubes" },
   { name: "Bunsen burner", cat: "Laboratory", brand: "", img: "bunsen-burner.webp", note: "Gas burner with stopcock for lab work" },
-  { name: "Human anatomical torso model", cat: "Laboratory", brand: "", img: "human-anatomical-model.webp", note: "Dissectible human torso model with removable internal organs for training schools", featured: true },
+  { name: "Human anatomical torso model", cat: "Laboratory", brand: "", img: "human-anatomical-model.webp", note: "Dissectible human torso model with removable internal organs for training schools", featured: true, slide: "slide-anatomical-torso.webp" },
   { name: "Portable autoclave", cat: "Sterilisation & waste", brand: "", img: "portable-autoclave.webp", note: "Stainless steel pressure steriliser for clinics" },
   { name: "ABS single-crank hospital bed", cat: "Ward & furniture", brand: "", img: "hospital-bed-abs-single-crank.webp", note: "ABS head and foot boards, backrest crank, side rails" },
   { name: "Theatre boots", cat: "Consumables", brand: "", img: "theatre-boots.webp", note: "White washable boots for theatre and labour ward" },

@@ -127,11 +127,11 @@
   var shots = $("[data-shots]"), dots = $("[data-stage-dots]"), cur = 0, timer;
   shots.innerHTML = featured.map(function (p, i) {
     // only the first photo loads up front; the rest load as they rotate in
-    var src = IMG + esc(p.img);
-    return '<figure class="shot' + (i === 0 ? " on" : "") + '"><img ' + (i === 0 ? 'src="' + src + '" fetchpriority="high"' : 'data-src="' + src + '"') + ' alt="' + esc(p.name) + '" width="640" height="640"></figure>';
+    var src = IMG + esc(p.slide || p.img);
+    return '<figure class="shot' + (i === 0 ? " on" : "") + '"><img ' + (i === 0 ? 'src="' + src + '" fetchpriority="high"' : 'data-src="' + src + '"') + ' alt="' + esc(p.slideAlt || p.name) + '" width="640" height="640"></figure>';
   }).join("");
   dots.innerHTML = featured.map(function (p, i) {
-    return '<button type="button" aria-label="Show ' + esc(p.name) + '" aria-pressed="' + (i === 0) + '" data-dot="' + i + '"></button>';
+    return '<button type="button" aria-label="Show ' + esc(p.slideAlt || p.name) + '" aria-pressed="' + (i === 0) + '" data-dot="' + i + '"></button>';
   }).join("");
   function show(i) {
     cur = (i + featured.length) % featured.length;
